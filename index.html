@@ -154,7 +154,7 @@ function wins(){var w={};P.forEach(function(p){w[p]=[]});C.forEach(function(c,ci
 function board(){var w=wins();return P.map(function(p){return{name:p,list:w[p]}}).sort(function(a,b){return b.list.length-a.list.length})}
 function done(){return Object.keys(picks).length>=C.length}
 function open(){return edit||(done()&&!cfg.hold)}
-function save(){if(!me)return;try{localStorage.setItem("mandem-me",me)}catch(e){}fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,picks:picks})}).catch(function(){note="Could not save. Try again."})}
+function save(){if(!me)return;try{localStorage.setItem("mandem-me",me)}catch(e){}var mine=votes.filter(function(v){return v.who===me})[0];if(mine)mine.picks=Object.assign({},picks);else votes.push({who:me,picks:Object.assign({},picks)});fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,picks:picks})}).then(function(r){if(!r.ok)note="Your vote did not save. Try again."}).catch(function(){note="Could not save. Try again."})}
 function pct(n,t){return t?Math.round(n/t*100):0}
 function pad(n){return (n<10?"0":"")+n}
 function sec(t){return el("div","sec",t)}
@@ -167,7 +167,7 @@ function vote(){
   if(!me){
     w.appendChild(el("h2","vq","Who are you?"));w.appendChild(el("p","mute","Pick your name. You can’t vote for yourself."));
     var g=el("div","grid");P.forEach(function(p){var b=el("button","pick");b.appendChild(av(p,54));b.appendChild(el("span",0,p));b.onclick=function(){me=p;save();render()};g.appendChild(b)});w.appendChild(g);return w}
-  if(done()&&idx>=C.length){w.appendChild(el("h2","vq","All votes are in"));w.appendChild(el("p","mute","Thanks, "+me+". You can still change any of your picks."));var b=el("button","btn","See the results");b.style.marginTop="14px";b.onclick=function(){tab="results";anim=true;render()};w.appendChild(b);var b2=el("button","btn g","Review my picks");b2.style.cssText="margin:10px 0 0 10px";b2.onclick=function(){idx=0;render()};w.appendChild(b2);return w}
+  if(done()&&idx>=C.length){w.appendChild(el("h2","vq","All votes are in"));w.appendChild(el("p","mute","Thanks, "+me+". You can still change any of your picks."));var b=el("button","btn","See the results");b.style.marginTop="14px";b.onclick=function(){tab="results";anim=true;render();load().then(function(ch){if(ch)rerender()})};w.appendChild(b);var b2=el("button","btn g","Review my picks");b2.style.cssText="margin:10px 0 0 10px";b2.onclick=function(){idx=0;render()};w.appendChild(b2);return w}
   var vh=el("div","vh");vh.appendChild(el("span","vn",pad(idx+1)));vh.appendChild(el("span","vt","/ "+C.length));w.appendChild(vh);
   var bar=el("div","bar");var i=el("i");i.style.width=(Object.keys(picks).length/C.length*100)+"%";bar.appendChild(i);w.appendChild(bar);
   w.appendChild(el("div","vf","Category"));w.appendChild(el("h2","vq",C[idx]));
@@ -247,7 +247,7 @@ function render(){
   var v=tab==="vote"?vote():tab==="setup"?setup():!open()?lock():tab==="results"?results():tab==="awards"?awards():pies();
   v.classList.add("view");app.appendChild(v);if(note)app.appendChild(el("p","mute",note));
   var tb=document.getElementById("tabs");tb.textContent="";
-  [["vote","Vote"],["results","Results"],["awards","Awards"],["pie","Pie"]].concat(edit?[["setup","Setup"]]:[]).forEach(function(t){var x=el("button",tab===t[0]?"on":"",t[1]);x.onclick=function(){if(timer&&t[0]!=="pie"){clearInterval(timer);timer=null}tab=t[0];anim=true;window.scrollTo(0,0);render()};tb.appendChild(x)});
+  [["vote","Vote"],["results","Results"],["awards","Awards"],["pie","Pie"]].concat(edit?[["setup","Setup"]]:[]).forEach(function(t){var x=el("button",tab===t[0]?"on":"",t[1]);x.onclick=function(){if(timer&&t[0]!=="pie"){clearInterval(timer);timer=null}tab=t[0];anim=true;window.scrollTo(0,0);render();if(tab!=="vote")load().then(function(ch){if(ch)rerender()})};tb.appendChild(x)});
   window.scrollTo(0,y)}
 
 function rerender(){if(Date.now()<animEnd){clearTimeout(pend);pend=setTimeout(rerender,animEnd-Date.now()+30);return}render()}
