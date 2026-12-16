@@ -147,7 +147,7 @@ var app=document.getElementById("app");
 function trophySvg(s){return '<svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'" fill="none" stroke="#f3f1f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15V8z"/><path d="M20 12h-8c0 9 4 14 10 15"/><path d="M44 12h8c0 9-4 14-10 15"/><path d="M32 37v9"/><path d="M26 46h12v8H26z"/><path d="M22 54h20"/><path d="M32 14l2 4.2 4.6.6-3.3 3.2.8 4.5-4.1-2.2-4.1 2.2.8-4.5-3.3-3.2 4.6-.6z" fill="#d11a2a" stroke="#d11a2a"/></svg>'}
 
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
-function av(n,s){var d=el("div","av");d.style.width=d.style.height=s+"px";d.style.fontSize=(s*.4)+"px";if(OK[n]){var i=document.createElement("img");i.alt="";i.src="avatars/"+n+".jpg";d.appendChild(i)}else d.textContent=n.charAt(0);return d}
+function av(n,s){var d=el("div","av");d.style.width=d.style.height=s+"px";d.style.fontSize=(s*.4)+"px";var u=(cfg.avatars&&cfg.avatars[n])||(OK[n]?"avatars/"+n+".jpg":null);if(u){var i=document.createElement("img");i.alt="";i.src=u;d.appendChild(i)}else d.textContent=n.charAt(0);return d}
 function tally(ci){var m={};P.forEach(function(p){m[p]=0});var t=0;votes.forEach(function(v){var p=v.picks&&v.picks[ci];if(p&&m[p]!==undefined){m[p]++;t++}});var a=P.map(function(p){return{name:p,n:m[p]}}).sort(function(x,y){return y.n-x.n});return{list:a,total:t}}
 function winners(ci){var t=tally(ci);if(!t.total)return[];var m=t.list[0].n;return t.list.filter(function(r){return r.n===m})}
 function wins(){var w={};P.forEach(function(p){w[p]=[]});C.forEach(function(c,ci){winners(ci).forEach(function(r){w[r.name].push(ci)})});return w}
@@ -237,10 +237,12 @@ function pies(){
   w.appendChild(box);return w}
 
 function setup(){
-  var w=el("div");w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Profile pictures: add square photos named like Uche.jpg to the avatars folder and redeploy."));
+  var w=el("div");w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Add a photo for each person. Pick a picture and it shows for everyone."));
+  P.forEach(function(p){var r=el("div","up");r.appendChild(av(p,40));r.appendChild(el("label",0,p));var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){upload(p,f.files[0])};r.appendChild(f);w.appendChild(r)});
   var h=el("button","btn g",cfg.hold?"Release results":"Hold results for everyone");h.style.marginTop="14px";h.onclick=function(){admin("hold",!cfg.hold)};w.appendChild(h);
   var rs=el("button","btn g","Reset all votes");rs.style.cssText="margin:10px 0 0 10px";rs.onclick=function(){if(!rs.dataset.s){rs.dataset.s=1;rs.textContent="Tap again to confirm";return}admin("reset").then(function(){me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}note="All votes cleared.";render()})};w.appendChild(rs);
   return w}
+function upload(p,file){if(!file)return;var img=new Image();img.onload=function(){var c=document.createElement("canvas"),s=256;c.width=c.height=s;var x=c.getContext("2d"),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);admin("avatar",{name:p,data:c.toDataURL("image/jpeg",.85)})};img.onerror=function(){note="That photo format is not supported. Try a JPG or PNG.";render()};img.src=URL.createObjectURL(file)}
 
 function render(){
   var y=window.scrollY;app.textContent="";app.className=anim?"enter":"";if(anim)animEnd=Date.now()+900;anim=false;
@@ -255,8 +257,8 @@ var KEY=null,OK={},last="";
 try{KEY=new URLSearchParams(location.search).get("admin");if(KEY)localStorage.setItem("mandem-key",KEY);else KEY=localStorage.getItem("mandem-key")}catch(e){}
 edit=!!KEY;db=1;
 try{me=localStorage.getItem("mandem-me")||null}catch(e){}
-function load(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var raw=JSON.stringify(s),ch=raw!==last;last=raw;cfg.hold=!!(s.cfg&&s.cfg.hold);votes=Object.keys(s.votes||{}).map(function(k){return{who:k,picks:s.votes[k]}});return ch}).catch(function(){note="Cannot reach the server.";return false})}
-function admin(a,v){return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,action:a,value:v})}).then(function(r){if(!r.ok)note="Wrong admin key.";return load()}).then(function(){render()})}
+function load(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var raw=JSON.stringify(s),ch=raw!==last;last=raw;cfg.hold=!!(s.cfg&&s.cfg.hold);cfg.avatars=s.avatars||{};votes=Object.keys(s.votes||{}).map(function(k){return{who:k,picks:s.votes[k]}});return ch}).catch(function(){note="Cannot reach the server.";return false})}
+function admin(a,v){return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,action:a,value:v})}).then(function(r){if(r.status===401)note="Wrong admin key.";else if(!r.ok)note="That did not save.";return load()}).then(function(){render()})}
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function reveal(){var it=document.getElementById("intro");if(!it)return;if(reduce){it.remove();return}document.getElementById("wrap").classList.add("in");it.classList.add("out");setTimeout(function(){it.remove()},800)}
 var pre=P.map(function(p){return new Promise(function(res){var i=new Image();i.onload=function(){OK[p]=1;res()};i.onerror=function(){res()};i.src="avatars/"+p+".jpg"})});
