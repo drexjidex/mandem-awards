@@ -331,7 +331,7 @@ function pies(){
     box.appendChild(d)});
   w.appendChild(box);return w}
 
-function conf(b,fn){b.onclick=function(){if(!b.dataset.s){b.dataset.s=1;b.dataset.t=b.textContent;b.textContent="Tap again";setTimeout(function(){if(b.dataset.s){delete b.dataset.s;b.textContent=b.dataset.t}},3000);return}fn()}}
+function conf(b,fn){b.onclick=function(){if(!b.dataset.s){b.dataset.s=1;b.dataset.t=b.textContent;b.textContent="Tap again";setTimeout(function(){if(b.dataset.s){delete b.dataset.s;b.textContent=b.dataset.t}},6000);return}fn()}}
 function setup(){
   var w=el("div"),sm="padding:8px 12px;font-size:12px";w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Manage each person. Buttons that delete ask you to tap twice."));
   P.forEach(function(p){
@@ -353,6 +353,8 @@ function setup(){
   w.appendChild(sec("Everyone"));
   w.appendChild(el("p","mute","Finished voting: "+finishedCount()+"/"+P.length+". Card sharing "+(canShare()?"is unlocked.":"is locked until everyone finishes.")));var h2=el("button","btn g",cfg.hold?"Release results":"Hold results for everyone");h2.onclick=function(){admin("hold",!cfg.hold)};w.appendChild(h2);var sh2=el("button","btn g",cfg.share?"Lock card sharing":"Allow card sharing now");sh2.style.cssText="margin:10px 0 0 10px";sh2.onclick=function(){admin("share",!cfg.share)};w.appendChild(sh2);
   var rs=el("button","btn g","Reset all votes");rs.style.cssText="margin:10px 0 0 10px";conf(rs,function(){admin("reset").then(function(){me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}note="All votes cleared.";render()})});w.appendChild(rs);
+  w.appendChild(el("p","mute","Reset everything also deletes all photos and puts the hold and sharing settings back to default."));
+  var ra=el("button","btn g","Reset everything");ra.style.cssText="border-color:var(--red);color:#ff9aa3";conf(ra,function(){admin("resetall").then(function(){me=null;picks={};idx=0;photoStep=false;try{localStorage.removeItem("mandem-me")}catch(e){}note="Everything was reset.";render()})});w.appendChild(ra);
   return w}
 function selfRemove(){fetch("/api/avatar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,token:TOK,remove:true})}).then(function(r){if(r.ok){note="";return load().then(render)}note="Could not remove the photo. Try again.";render()}).catch(function(){note="Could not reach the server. Try again.";render()})}
 function selfUpload(file){if(!file)return;var img=new Image();img.onload=function(){var c=document.createElement("canvas"),z=256;c.width=c.height=z;var x=c.getContext("2d"),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,z,z);note="Uploading...";render();fetch("/api/avatar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,token:TOK,data:c.toDataURL("image/jpeg",.85)})}).then(function(r){if(r.ok){note="";photoStep=false;return load().then(render)}note=r.status===403?"That name is not yours.":"Photo did not save. Try again.";render()}).catch(function(){note="Could not upload. Try again.";render()})};img.onerror=function(){note="That photo format is not supported. Try a JPG or PNG.";render()};img.src=URL.createObjectURL(file)}
@@ -361,9 +363,9 @@ function upload(p,file){if(!file)return;var img=new Image();img.onload=function(
 function render(){
   var y=window.scrollY;app.textContent="";app.className=anim?"enter":"";if(anim)animEnd=Date.now()+900;anim=false;
   var v=tab==="vote"?vote():tab==="setup"?setup():!open()?lock():tab==="results"?results():tab==="awards"?awards():pies();
-  v.classList.add("view");app.appendChild(v);if(note)app.appendChild(el("p","mute",note));
+  v.classList.add("view");app.appendChild(v);if(note){var np=el("p","mute",note);if(tab==="setup"){np.style.cssText="color:#ff9aa3;font-weight:600;margin:10px 0";app.insertBefore(np,app.firstChild)}else app.appendChild(np)}
   var tb=document.getElementById("tabs");tb.textContent="";
-  [["vote","Vote"],["results","Results"],["awards","Awards"],["pie","Pie"]].concat(edit?[["setup","Setup"]]:[]).forEach(function(t){var x=el("button",tab===t[0]?"on":"",t[1]);x.onclick=function(){if(timer&&t[0]!=="pie"){clearInterval(timer);timer=null}tab=t[0];anim=true;window.scrollTo(0,0);render();if(tab!=="vote")load().then(function(ch){if(ch)rerender()})};tb.appendChild(x)});
+  [["vote","Vote"],["results","Results"],["awards","Awards"],["pie","Pie"]].concat(edit?[["setup","Setup"]]:[]).forEach(function(t){var x=el("button",tab===t[0]?"on":"",t[1]);x.onclick=function(){if(timer&&t[0]!=="pie"){clearInterval(timer);timer=null}tab=t[0];note="";anim=true;window.scrollTo(0,0);render();if(tab!=="vote")load().then(function(ch){if(ch)rerender()})};tb.appendChild(x)});
   window.scrollTo(0,y)}
 
 function rerender(){if(Date.now()<animEnd){clearTimeout(pend);pend=setTimeout(rerender,animEnd-Date.now()+30);return}render()}
@@ -372,7 +374,7 @@ try{KEY=new URLSearchParams(location.search).get("admin");if(KEY)localStorage.se
 edit=!!KEY;db=1;
 try{me=localStorage.getItem("mandem-me")||null;TOK=localStorage.getItem("mandem-token");if(!TOK){var u=new Uint8Array(24);crypto.getRandomValues(u);TOK=Array.prototype.map.call(u,function(x){return("0"+x.toString(16)).slice(-2)}).join("");localStorage.setItem("mandem-token",TOK)}}catch(e){TOK=TOK||String(Math.random()).slice(2)+String(Date.now())+"xxxxxxxxxxxxxxxx"}
 function load(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var raw=JSON.stringify(s),ch=raw!==last;last=raw;cfg.hold=!!(s.cfg&&s.cfg.hold);cfg.share=!!(s.cfg&&s.cfg.share);cfg.avatars=s.avatars||{};claimed=s.claimed||[];votes=Object.keys(s.votes||{}).map(function(k){return{who:k,picks:s.votes[k]}});return ch}).catch(function(){note="Cannot reach the server.";return false})}
-function admin(a,v){return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,action:a,value:v})}).then(function(r){if(r.status===401)note="Wrong admin key.";else if(!r.ok)note="That did not save.";return load()}).then(function(){render()})}
+function admin(a,v){return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,action:a,value:v})}).then(function(r){if(r.status===401)note="Wrong admin key.";else if(!r.ok)note="That did not work (error "+r.status+"). Make sure api/admin.js is the latest version on GitHub and Vercel has redeployed.";else note="Done.";return load()}).then(function(){render()})}
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function reveal(){var it=document.getElementById("intro");if(!it)return;if(reduce){it.remove();return}document.getElementById("wrap").classList.add("in");it.classList.add("out");setTimeout(function(){it.remove()},800)}
 var pre=P.map(function(p){return new Promise(function(res){var i=new Image();i.onload=function(){OK[p]=1;res()};i.onerror=function(){res()};i.src="avatars/"+p+".jpg"})});
@@ -380,7 +382,7 @@ Promise.all([load(),Promise.all(pre),new Promise(function(r){setTimeout(r,reduce
   if(me&&claimed.indexOf(me)<0){me=null;try{localStorage.removeItem("mandem-me")}catch(e){}}
   if(me){var mv=votes.filter(function(v){return v.who===me})[0];if(mv){picks=Object.assign({},mv.picks);idx=done()?C.length:Object.keys(picks).length}}
   render();reveal();
-  setInterval(function(){load().then(function(ch){if(ch&&tab!=="vote")rerender()})},8000);
+  setInterval(function(){load().then(function(ch){if(ch&&tab!=="vote"&&tab!=="setup")rerender()})},8000);
 });
 setTimeout(function(){if(!app.firstChild)render();reveal()},7000);
 })();

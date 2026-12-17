@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
       await cmd(["SET", "cfg", JSON.stringify(cur)]);
     }
     else if (b.action === "reset") await cmd(["DEL", "votes", "claims"]);
+    else if (b.action === "resetall") await cmd(["DEL", "votes", "claims", "avatars", "cfg"]);
     else if (b.action === "unclaim") {
       if (!P.includes(b.value)) return res.status(400).json({ error: "bad" });
       await cmd(["HDEL", "claims", b.value]);
