@@ -114,6 +114,9 @@ header{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
 .pick.on .av{border-color:#fff}
 .pick.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;background:var(--red)}
 .pick:disabled::before{content:"YOU";position:absolute;top:7px;right:9px;font-size:8px;letter-spacing:.2em;color:var(--mute)}
+.pick.taken:disabled{opacity:.4}
+.pick.taken:disabled::before{content:"\1F512";font-size:13px;letter-spacing:0;top:6px;right:8px}
+.pick.taken span{color:var(--mute)}
 .nav{margin-top:22px}.nav .btn{padding:11px;font-size:13px}
 .enter .view>.grid{animation:none}
 .enter .grid .pick{animation:up .45s cubic-bezier(.2,.7,.2,1) both}
@@ -142,7 +145,7 @@ header{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
 var P=["Uche","Vine","Ene","Ini","Demilade","Tishe","Donbright","Bola","Lolade","Thierry","Collins"];
 var C=["Most likely to end up in jail","Most likely to become a millionaire","Most likely to start drama in the GC","Best dressed","Funniest in the GC","Most likely to leave you on ’read’","Most likely to have a secret relationship","First to get married","The group’s therapist","Easily ragebaited","Best ragebaiter","Most likely to cut off the GC","Worst dressed","Least funniest","Most knowledgeable","Life of the party","Best hater","Most athletic","Group Ashawo","Most likely to turn gay","Most likely to get back with their ex","Most likely to get scammed","Most performative","Funniest online","Snapchat sticker connoisseur","Group bully","Biggest loverboy","Best in killing vibes","Most likely to lie the GC out of trouble","Most likely to bring updates","Group gambler","Best FIFA player","Worst FIFA player","Group alcoholic","Best music taste","Best GC glow-up","Group nerd"];
 var COL=["#d11a2a","#3a63ff","#8a0f1c","#1d3fb8","#ff5c6a","#7f9dff","#5a0b14","#0f2a7a","#e8e4e6","#9a96a3","#ff9aa3"];
-var cfg={avatars:{},hold:false},votes=[],me=null,picks={},idx=0,tab="vote",sub="cards",db=null,uid=null,edit=false,assets=null,note="",timer=null,rev={},exp={},anim=true,animEnd=0,pend=null;
+var claimed=[],TOK=null,cfg={avatars:{},hold:false},votes=[],me=null,picks={},idx=0,tab="vote",sub="cards",db=null,uid=null,edit=false,assets=null,note="",timer=null,rev={},exp={},anim=true,animEnd=0,pend=null;
 var app=document.getElementById("app");
 function trophySvg(s){return '<svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'" fill="none" stroke="#f3f1f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15V8z"/><path d="M20 12h-8c0 9 4 14 10 15"/><path d="M44 12h8c0 9-4 14-10 15"/><path d="M32 37v9"/><path d="M26 46h12v8H26z"/><path d="M22 54h20"/><path d="M32 14l2 4.2 4.6.6-3.3 3.2.8 4.5-4.1-2.2-4.1 2.2.8-4.5-3.3-3.2 4.6-.6z" fill="#d11a2a" stroke="#d11a2a"/></svg>'}
 
@@ -154,7 +157,8 @@ function wins(){var w={};P.forEach(function(p){w[p]=[]});C.forEach(function(c,ci
 function board(){var w=wins();return P.map(function(p){return{name:p,list:w[p]}}).sort(function(a,b){return b.list.length-a.list.length})}
 function done(){return Object.keys(picks).length>=C.length}
 function open(){return edit||(done()&&!cfg.hold)}
-function save(){if(!me)return;try{localStorage.setItem("mandem-me",me)}catch(e){}var mine=votes.filter(function(v){return v.who===me})[0];if(mine)mine.picks=Object.assign({},picks);else votes.push({who:me,picks:Object.assign({},picks)});fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,picks:picks})}).then(function(r){if(!r.ok)note="Your vote did not save. Try again."}).catch(function(){note="Could not save. Try again."})}
+function save(){if(!me)return;var mine=votes.filter(function(v){return v.who===me})[0];if(mine)mine.picks=Object.assign({},picks);else votes.push({who:me,picks:Object.assign({},picks)});fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,token:TOK,picks:picks})}).then(function(r){if(r.status===403){note="That name belongs to someone else. Pick your own name.";me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}load().then(render)}else if(!r.ok){note="Your vote did not save. Try again.";render()}else if(note){note="";render()}}).catch(function(){note="Could not save. Try again.";render()})}
+function claim(p){fetch("/api/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:p,token:TOK})}).then(function(r){if(r.ok){me=p;note="";try{localStorage.setItem("mandem-me",me)}catch(e){}if(claimed.indexOf(p)<0)claimed.push(p);render()}else if(r.status===409){note=p+" is already taken.";return load().then(render)}else{note="Could not pick that name. Try again.";render()}}).catch(function(){note="Could not reach the server. Try again.";render()})}
 function pct(n,t){return t?Math.round(n/t*100):0}
 function pad(n){return (n<10?"0":"")+n}
 function sec(t){return el("div","sec",t)}
@@ -165,8 +169,8 @@ function vote(){
   var w=el("div");
   if(!db){w.appendChild(el("h2",0,"Sign in to vote"));w.appendChild(el("p","mute","Open this link signed in to Claude to take part."));return w}
   if(!me){
-    w.appendChild(el("h2","vq","Who are you?"));w.appendChild(el("p","mute","Pick your name. You can’t vote for yourself."));
-    var g=el("div","grid");P.forEach(function(p){var b=el("button","pick");b.appendChild(av(p,54));b.appendChild(el("span",0,p));b.onclick=function(){me=p;save();render()};g.appendChild(b)});w.appendChild(g);return w}
+    w.appendChild(el("h2","vq","Who are you?"));w.appendChild(el("p","mute","Pick your name. Once you pick it, it’s locked to you. You can’t vote for yourself."));
+    var g=el("div","grid");P.forEach(function(p){var t=claimed.indexOf(p)>=0;var b=el("button","pick"+(t?" taken":""));b.disabled=t;b.appendChild(av(p,54));b.appendChild(el("span",0,p));b.onclick=function(){claim(p)};g.appendChild(b)});w.appendChild(g);return w}
   if(done()&&idx>=C.length){w.appendChild(el("h2","vq","All votes are in"));w.appendChild(el("p","mute","Thanks, "+me+". You can still change any of your picks."));var b=el("button","btn","See the results");b.style.marginTop="14px";b.onclick=function(){tab="results";anim=true;render();load().then(function(ch){if(ch)rerender()})};w.appendChild(b);var b2=el("button","btn g","Review my picks");b2.style.cssText="margin:10px 0 0 10px";b2.onclick=function(){idx=0;render()};w.appendChild(b2);return w}
   var vh=el("div","vh");vh.appendChild(el("span","vn",pad(idx+1)));vh.appendChild(el("span","vt","/ "+C.length));w.appendChild(vh);
   var bar=el("div","bar");var i=el("i");i.style.width=(Object.keys(picks).length/C.length*100)+"%";bar.appendChild(i);w.appendChild(bar);
@@ -239,6 +243,7 @@ function pies(){
 function setup(){
   var w=el("div");w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Add a photo for each person. Pick a picture and it shows for everyone."));
   P.forEach(function(p){var r=el("div","up");r.appendChild(av(p,40));r.appendChild(el("label",0,p));var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){upload(p,f.files[0])};r.appendChild(f);w.appendChild(r)});
+  if(claimed.length){w.appendChild(el("p","mute","Locked names. Tap Unlock to free a name if someone picked the wrong one."));claimed.forEach(function(p){var r=el("div","up");r.appendChild(av(p,32));r.appendChild(el("label",0,p));var u=el("button","btn g","Unlock");u.onclick=function(){admin("unclaim",p)};r.appendChild(u);w.appendChild(r)})}
   var h=el("button","btn g",cfg.hold?"Release results":"Hold results for everyone");h.style.marginTop="14px";h.onclick=function(){admin("hold",!cfg.hold)};w.appendChild(h);
   var rs=el("button","btn g","Reset all votes");rs.style.cssText="margin:10px 0 0 10px";rs.onclick=function(){if(!rs.dataset.s){rs.dataset.s=1;rs.textContent="Tap again to confirm";return}admin("reset").then(function(){me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}note="All votes cleared.";render()})};w.appendChild(rs);
   return w}
@@ -256,13 +261,14 @@ function rerender(){if(Date.now()<animEnd){clearTimeout(pend);pend=setTimeout(re
 var KEY=null,OK={},last="";
 try{KEY=new URLSearchParams(location.search).get("admin");if(KEY)localStorage.setItem("mandem-key",KEY);else KEY=localStorage.getItem("mandem-key")}catch(e){}
 edit=!!KEY;db=1;
-try{me=localStorage.getItem("mandem-me")||null}catch(e){}
-function load(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var raw=JSON.stringify(s),ch=raw!==last;last=raw;cfg.hold=!!(s.cfg&&s.cfg.hold);cfg.avatars=s.avatars||{};votes=Object.keys(s.votes||{}).map(function(k){return{who:k,picks:s.votes[k]}});return ch}).catch(function(){note="Cannot reach the server.";return false})}
+try{me=localStorage.getItem("mandem-me")||null;TOK=localStorage.getItem("mandem-token");if(!TOK){var u=new Uint8Array(24);crypto.getRandomValues(u);TOK=Array.prototype.map.call(u,function(x){return("0"+x.toString(16)).slice(-2)}).join("");localStorage.setItem("mandem-token",TOK)}}catch(e){TOK=TOK||String(Math.random()).slice(2)+String(Date.now())+"xxxxxxxxxxxxxxxx"}
+function load(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var raw=JSON.stringify(s),ch=raw!==last;last=raw;cfg.hold=!!(s.cfg&&s.cfg.hold);cfg.avatars=s.avatars||{};claimed=s.claimed||[];votes=Object.keys(s.votes||{}).map(function(k){return{who:k,picks:s.votes[k]}});return ch}).catch(function(){note="Cannot reach the server.";return false})}
 function admin(a,v){return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:KEY,action:a,value:v})}).then(function(r){if(r.status===401)note="Wrong admin key.";else if(!r.ok)note="That did not save.";return load()}).then(function(){render()})}
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 function reveal(){var it=document.getElementById("intro");if(!it)return;if(reduce){it.remove();return}document.getElementById("wrap").classList.add("in");it.classList.add("out");setTimeout(function(){it.remove()},800)}
 var pre=P.map(function(p){return new Promise(function(res){var i=new Image();i.onload=function(){OK[p]=1;res()};i.onerror=function(){res()};i.src="avatars/"+p+".jpg"})});
 Promise.all([load(),Promise.all(pre),new Promise(function(r){setTimeout(r,reduce?0:1900)})]).then(function(){
+  if(me&&claimed.indexOf(me)<0){me=null;try{localStorage.removeItem("mandem-me")}catch(e){}}
   if(me){var mv=votes.filter(function(v){return v.who===me})[0];if(mv){picks=Object.assign({},mv.picks);idx=done()?C.length:Object.keys(picks).length}}
   render();reveal();
   setInterval(function(){load().then(function(ch){if(ch&&tab!=="vote")rerender()})},8000);
