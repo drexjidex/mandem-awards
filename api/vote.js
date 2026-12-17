@@ -11,6 +11,8 @@ module.exports = async (req, res) => {
     if (Number.isInteger(i) && i >= 0 && i < N && P.includes(p) && p !== b.who) picks[i] = p;
   }
   try {
+    const owner = await cmd(["HGET", "claims", b.who]);
+    if (!owner || owner !== b.token) return res.status(403).json({ error: "notyours" });
     await cmd(["HSET", "votes", b.who, JSON.stringify(picks)]);
     res.status(200).json({ ok: true });
   } catch (e) {
