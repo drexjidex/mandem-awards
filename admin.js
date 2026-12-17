@@ -5,7 +5,12 @@ module.exports = async (req, res) => {
   const b = req.body || {};
   if (!process.env.ADMIN_KEY || b.key !== process.env.ADMIN_KEY) return res.status(401).json({ error: "key" });
   try {
-    if (b.action === "hold") await cmd(["SET", "cfg", JSON.stringify({ hold: !!b.value })]);
+    if (b.action === "hold" || b.action === "share") {
+      let cur = {};
+      try { const r = await cmd(["GET", "cfg"]); cur = r ? JSON.parse(r) : {}; } catch (e) {}
+      cur[b.action] = !!b.value;
+      await cmd(["SET", "cfg", JSON.stringify(cur)]);
+    }
     else if (b.action === "reset") await cmd(["DEL", "votes", "claims"]);
     else if (b.action === "unclaim") {
       if (!P.includes(b.value)) return res.status(400).json({ error: "bad" });
