@@ -1,0 +1,20 @@
+const cmd = require("../lib/redis.js");
+const P = ["Uche","Vine","Ene","Ini","Demilade","Tishe","Donbright","Bola","Lolade","Thierry","Collins"];
+const OLD = ["#e63946","#3a63ff","#f4a62a","#2bb673","#9b5de5","#00bbf9","#f15bb5","#b5e61d","#b07a4a","#e8e4e6","#6c7a89","#ff7b00","#14b8a6","#ffe14d","#c026d3"];
+const PAL = ["#8b2230","#2d4fa8","#8a6d12","#1f7a4a","#6e3a9c","#2a6f8f","#a03a5e","#5d6b1f","#6b4a32","#6f7b88","#7d7456","#8f4a17","#17706b","#4a3fa0","#9a2f86"];
+const norm = (x) => { const i = OLD.indexOf(x); return i >= 0 ? PAL[i] : x; };
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).end();
+  const b = req.body || {};
+  if (!P.includes(b.who) || typeof b.token !== "string" || !PAL.includes(b.color)) return res.status(400).json({ error: "bad" });
+  try {
+    const owner = await cmd(["HGET", "claims", b.who]);
+    if (!owner || owner !== b.token) return res.status(403).json({ error: "notyours" });
+    const h = (await cmd(["HGETALL", "colors"])) || [];
+    for (let k = 0; k < h.length; k += 2) if (norm(h[k + 1]) === b.color && h[k] !== b.who) return res.status(409).json({ error: "taken" });
+    await cmd(["HSET", "colors", b.who, b.color]);
+    res.status(200).json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: "server" });
+  }
+};

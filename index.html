@@ -65,9 +65,10 @@ h2{font-size:24px;line-height:1.1;margin:18px 0 6px;font-weight:800;letter-spaci
 .hero{border:1px solid var(--line);padding:18px;text-align:center;position:relative;margin-top:6px}
 .hero .big{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:10px}
 .card{position:relative;margin-top:16px;aspect-ratio:4/5;background:var(--panel);border:1px solid var(--line);padding:22px 20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;cursor:pointer}
-.card::before,.card::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--red)}
+.card::before,.card::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--cc,var(--red))}
 .card::before{top:8px;left:8px;border-right:0;border-bottom:0}.card::after{bottom:8px;right:8px;border-left:0;border-top:0}
 .card .top,.card .bot{width:100%;display:flex;justify-content:space-between;font-size:9px;letter-spacing:.28em;color:var(--blue);font-weight:800;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.card .top{color:var(--ccl,var(--blue))}
 .card .bot{color:var(--mute)}
 .card .ttl{font-size:22px;font-weight:800;line-height:1.1;text-transform:uppercase;letter-spacing:-.01em}
 .card .nme{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -162,15 +163,22 @@ var app=document.getElementById("app");
 function trophySvg(s){return '<svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'" fill="none" stroke="#f3f1f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15V8z"/><path d="M20 12h-8c0 9 4 14 10 15"/><path d="M44 12h8c0 9-4 14-10 15"/><path d="M32 37v9"/><path d="M26 46h12v8H26z"/><path d="M22 54h20"/><path d="M32 14l2 4.2 4.6.6-3.3 3.2.8 4.5-4.1-2.2-4.1 2.2.8-4.5-3.3-3.2 4.6-.6z" fill="#d11a2a" stroke="#d11a2a"/></svg>'}
 
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
-function av(n,s){var d=el("div","av");d.style.width=d.style.height=s+"px";d.style.fontSize=(s*.4)+"px";var u=(cfg.avatars&&cfg.avatars[n])||(OK[n]?"avatars/"+n+".jpg":null);if(u){var i=document.createElement("img");i.alt="";i.src=u;d.appendChild(i)}else d.textContent=n.charAt(0);return d}
+function av(n,s){var d=el("div","av");d.style.width=d.style.height=s+"px";var ac=colorOf(n);d.style.borderColor=edgeC(ac);d.style.background=mixc("#08080b",ac,.55);d.style.fontSize=(s*.4)+"px";var u=(cfg.avatars&&cfg.avatars[n])||(OK[n]?"avatars/"+n+".jpg":null);if(u){var i=document.createElement("img");i.alt="";i.src=u;d.appendChild(i)}else d.textContent=n.charAt(0);return d}
 function tally(ci){var m={};P.forEach(function(p){m[p]=0});var t=0;votes.forEach(function(v){var p=v.picks&&v.picks[ci];if(p&&m[p]!==undefined){m[p]++;t++}});var a=P.map(function(p){return{name:p,n:m[p]}}).sort(function(x,y){return y.n-x.n});return{list:a,total:t}}
 function winners(ci){var t=tally(ci);if(!t.total)return[];var m=t.list[0].n;return t.list.filter(function(r){return r.n===m})}
 function wins(){var w={};P.forEach(function(p){w[p]=[]});C.forEach(function(c,ci){winners(ci).forEach(function(r){w[r.name].push(ci)})});return w}
 function board(){var w=wins();return P.map(function(p){return{name:p,list:w[p]}}).sort(function(a,b){return b.list.length-a.list.length})}
 function done(){return Object.keys(picks).length>=C.length}
-var PAL=COL.concat(["#ff7b00","#14b8a6","#ffe14d","#c026d3"]);
+var OLDPAL=["#e63946","#3a63ff","#f4a62a","#2bb673","#9b5de5","#00bbf9","#f15bb5","#b5e61d","#b07a4a","#e8e4e6","#6c7a89","#ff7b00","#14b8a6","#ffe14d","#c026d3"];
+var PAL=["#8b2230","#2d4fa8","#8a6d12","#1f7a4a","#6e3a9c","#2a6f8f","#a03a5e","#5d6b1f","#6b4a32","#6f7b88","#7d7456","#8f4a17","#17706b","#4a3fa0","#9a2f86"];
+function dark(c){var i=OLDPAL.indexOf(c);return i>=0?PAL[i]:c}
+function hx(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+function mixc(a,b,t){var p=hx(a),q=hx(b);return"#"+[0,1,2].map(function(i){return("0"+Math.round(p[i]+(q[i]-p[i])*t).toString(16)).slice(-2)}).join("")}
+function rgba(c,a){var p=hx(c);return"rgba("+p[0]+","+p[1]+","+p[2]+","+a+")"}
+function lift(c){return mixc(c,"#ffffff",.4)}
+function edgeC(c){return mixc(c,"#ffffff",.2)}
 var NEUT="#4b4a57";
-function colorMap(){if(cmap)return cmap;var m={};P.forEach(function(p){m[p]=colors[p]||NEUT});cmap=m;return m}
+function colorMap(){if(cmap)return cmap;var m={};P.forEach(function(p){m[p]=colors[p]?dark(colors[p]):NEUT});cmap=m;return m}
 function colorOf(n){return colorMap()[n]}
 function dn(n){return(aliases&&aliases[n])?n+" ~ "+aliases[n]:n}
 function applyAcc(){var c=me&&colors[me]?colorOf(me):"#d11a2a",r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16),s=document.documentElement.style;s.setProperty("--acc",c);s.setProperty("--accd","rgba("+r+","+g+","+b+",.24)")}
@@ -197,7 +205,7 @@ function vote(){
     var g=el("div","grid");P.forEach(function(p){var t=claimed.indexOf(p)>=0;var b=el("button","pick"+(t?" taken":""));b.disabled=t;var pa=av(p,54);pa.style.borderColor=colorOf(p);b.appendChild(pa);b.appendChild(el("span",0,p));b.onclick=function(){claim(p)};g.appendChild(b)});w.appendChild(g);return w}
   if(!colors[me])photoStep=true;
   if(idx>=C.length&&!done()){idx=0;for(var q0=0;q0<C.length;q0++){if(!picks[q0]){idx=q0;break}}}
-  if(photoStep){w.appendChild(el("h2","vq","Your profile"));w.appendChild(el("p","mute","Pick your color first. It is first come, first served, and everyone shows the same grey until they choose. Your photo and alias are optional."));var ph=el("div");ph.style.cssText="display:flex;justify-content:center;margin:22px 0";ph.appendChild(av(me,128));w.appendChild(ph);var f=document.createElement("input");f.type="file";f.accept="image/*";f.style.display="none";f.onchange=function(){selfUpload(f.files[0])};w.appendChild(f);var hasPic=!!(cfg.avatars&&cfg.avatars[me])||!!OK[me];var c1=el("button","btn",hasPic?"Choose a different photo":"Choose a photo");c1.style.width="100%";c1.onclick=function(){f.click()};w.appendChild(c1);if(cfg.avatars&&cfg.avatars[me]){var c3=el("button","btn g","Remove my photo");c3.style.cssText="width:100%;margin-top:10px";conf(c3,selfRemove);w.appendChild(c3)}w.appendChild(sec("Your color"));var sg=el("div");sg.style.cssText="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:10px 0 20px";PAL.forEach(function(c){var b=document.createElement("button"),mine=colorOf(me)===c,tk=Object.keys(colors).some(function(k){return k!==me&&colors[k]===c});b.disabled=tk;b.style.cssText="aspect-ratio:1;border-radius:50%;padding:0;cursor:pointer;border:3px solid "+(mine?"#fff":"transparent")+";background:"+c+";opacity:"+(tk?".2":"1");b.onclick=function(){pickColor(c)};sg.appendChild(b)});w.appendChild(sg);w.appendChild(sec("Alias (optional)"));w.appendChild(el("p","mute","A nickname shown on the Awards page and share cards. The pie chart still uses your real name."));if(aliasDraft===null)aliasDraft=aliases[me]||"";var ai=document.createElement("input");ai.type="text";ai.maxLength=20;ai.placeholder="e.g. The Don";ai.value=aliasDraft;ai.oninput=function(){aliasDraft=ai.value};ai.style.cssText="width:100%;padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit";w.appendChild(ai);var as=el("button","btn g","Save alias");as.style.cssText="margin:10px 0 20px";as.onclick=function(){saveAlias(aliasDraft)};w.appendChild(as);
+  if(photoStep){w.appendChild(el("h2","vq","Your profile"));w.appendChild(el("p","mute","Pick your color first. It is first come, first served, and everyone shows the same grey until they choose. Your photo and alias are optional."));var ph=el("div");ph.style.cssText="display:flex;justify-content:center;margin:22px 0";ph.appendChild(av(me,128));w.appendChild(ph);var f=document.createElement("input");f.type="file";f.accept="image/*";f.style.display="none";f.onchange=function(){selfUpload(f.files[0])};w.appendChild(f);var hasPic=!!(cfg.avatars&&cfg.avatars[me])||!!OK[me];var c1=el("button","btn",hasPic?"Choose a different photo":"Choose a photo");c1.style.width="100%";c1.onclick=function(){f.click()};w.appendChild(c1);if(cfg.avatars&&cfg.avatars[me]){var c3=el("button","btn g","Remove my photo");c3.style.cssText="width:100%;margin-top:10px";conf(c3,selfRemove);w.appendChild(c3)}w.appendChild(sec("Your color"));var sg=el("div");sg.style.cssText="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:10px 0 20px";PAL.forEach(function(c){var b=document.createElement("button"),mine=colorOf(me)===c,tk=Object.keys(colors).some(function(k){return k!==me&&dark(colors[k])===c});b.disabled=tk;b.style.cssText="aspect-ratio:1;border-radius:50%;padding:0;cursor:pointer;border:3px solid "+(mine?"#fff":"transparent")+";background:"+c+";opacity:"+(tk?".2":"1");b.onclick=function(){pickColor(c)};sg.appendChild(b)});w.appendChild(sg);w.appendChild(sec("Alias (optional)"));w.appendChild(el("p","mute","A nickname shown on the Awards page and share cards. The pie chart still uses your real name."));if(aliasDraft===null)aliasDraft=aliases[me]||"";var ai=document.createElement("input");ai.type="text";ai.maxLength=20;ai.placeholder="e.g. The Don";ai.value=aliasDraft;ai.oninput=function(){aliasDraft=ai.value};ai.style.cssText="width:100%;padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit";w.appendChild(ai);var as=el("button","btn g","Save alias");as.style.cssText="margin:10px 0 20px";as.onclick=function(){saveAlias(aliasDraft)};w.appendChild(as);
   var hasCol=!!colors[me];var c2=el("button","btn",hasCol?"Continue":"Pick a color to continue");c2.disabled=!hasCol;c2.style.cssText="width:100%;margin-top:10px"+(hasCol?"":";opacity:.4");c2.onclick=function(){if(!colors[me])return;photoStep=false;aliasDraft=null;note="";render()};w.appendChild(c2);return w}
   if(done()&&idx>=C.length){w.appendChild(el("h2","vq","All votes are in"));w.appendChild(el("p","mute","Thanks, "+me+". You can still change any of your picks."));var b=el("button","btn","See the results");b.style.marginTop="14px";b.onclick=function(){tab="results";anim=true;render();load().then(function(ch){if(ch)rerender()})};w.appendChild(b);var b2=el("button","btn g","Review my picks");b2.style.cssText="margin:10px 0 0 10px";b2.onclick=function(){idx=0;render()};w.appendChild(b2);var b3=el("button","btn g","Edit profile");b3.style.cssText="margin:10px 0 0 10px";b3.onclick=function(){photoStep=true;render()};w.appendChild(b3);return w}
   var vh=el("div","vh");vh.appendChild(el("span","vn",pad(idx+1)));vh.appendChild(el("span","vt","/ "+C.length));w.appendChild(vh);
@@ -216,11 +224,11 @@ function results(){
   var voters=votes.filter(function(v){return v.who}).length,ballots=votes.reduce(function(s,v){return s+Object.keys(v.picks||{}).filter(function(k){return v.picks[k]!=="skip"}).length},0);
   var st=el("div","stats");[[voters+"/"+P.length,"Voted"],[ballots,"Picks"],[C.length,"Awards"]].forEach(function(s){var d=el("div");d.appendChild(el("b",0,s[0]));d.appendChild(el("span",0,s[1]));st.appendChild(d)});w.appendChild(st);
   w.appendChild(sec("Most decorated"));
-  board().slice(0,5).forEach(function(r,i){var d=el("div","lb");d.appendChild(el("div","no",pad(i+1)));d.appendChild(av(r.name,34));d.appendChild(el("div","nm",r.name));d.appendChild(el("div","ct",String(r.list.length)));w.appendChild(d)});
+  board().slice(0,5).forEach(function(r,i){var d=el("div","lb");d.appendChild(el("div","no",pad(i+1)));d.appendChild(av(r.name,34));d.appendChild(el("div","nm",r.name));d.appendChild(el("div","ct",String(r.list.length)));if(canShare()){var lsb=el("button","btn g","Share");lsb.style.cssText="padding:6px 12px;font-size:11px;margin-left:4px";lsb.onclick=function(){showCard(r.name)};d.appendChild(lsb)}w.appendChild(d)});
   w.appendChild(sec("Every category"));
   C.forEach(function(c,ci){var t=tally(ci);var d=el("div","cat");d.appendChild(el("div","no",pad(ci+1)+" / "+C.length));d.appendChild(el("h3",0,c));
     if(!t.total){d.appendChild(el("p","mute","No votes yet"));w.appendChild(d);return}
-    var a=t.list[0],win=el("div","win");win.appendChild(av(a.name,52));var nm=el("div","nm",a.name);nm.appendChild(el("small",0,a.n+(a.n===1?" vote":" votes")));win.appendChild(nm);win.appendChild(el("div","pc",pct(a.n,t.total)+"%"));d.appendChild(win);
+    var a=t.list[0],win=el("div","win");win.style.borderColor=edgeC(colorOf(a.name));win.style.background=rgba(colorOf(a.name),.3);win.appendChild(av(a.name,52));var nm=el("div","nm",a.name);nm.appendChild(el("small",0,a.n+(a.n===1?" vote":" votes")));win.appendChild(nm);win.appendChild(el("div","pc",pct(a.n,t.total)+"%"));d.appendChild(win);if(canShare()){var rsb=el("button","btn g","Share this card");rsb.style.cssText="width:100%;margin-top:8px;padding:9px;font-size:12px";rsb.onclick=function(){showCard(null,ci)};d.appendChild(rsb)}
     t.list.slice(1,exp[ci]?P.length:3).forEach(function(r){var row=el("div","row");row.appendChild(el("div","nm",r.name));var tr=el("div","tr"),i=el("i");i.style.width=pct(r.n,t.total)+"%";i.style.background=colorOf(r.name);tr.appendChild(i);row.appendChild(tr);row.appendChild(el("div","v",pct(r.n,t.total)+"%  ·  "+r.n));d.appendChild(row)});
     var m=el("button","more",exp[ci]?"Show less":"Show all");m.onclick=function(){exp[ci]=!exp[ci];render()};d.appendChild(m);
     w.appendChild(d)});
@@ -233,13 +241,13 @@ function awards(){
   w.appendChild(hero);
   var seg=el("div","seg");[["cards","Award cards"],["case","Trophy case"]].forEach(function(s){var b=el("button",sub===s[0]?"on":"",s[1]);b.onclick=function(){sub=s[0];anim=true;render()};seg.appendChild(b)});w.appendChild(seg);if(!canShare())w.appendChild(el("p","mute","Card sharing unlocks when everyone has finished voting ("+finishedCount()+"/"+P.length+" done)."));if(me&&canShare()){var mc=el("button","btn","Share my card");mc.style.cssText="width:100%;margin-bottom:6px";mc.onclick=function(){showCard(me)};w.appendChild(mc)}
   if(sub==="case"){
-    bd.forEach(function(r,ri){if(!r.list.length)return;var d=el("div","tr1"+(ri===0?" top":"")),h=el("div","h");h.appendChild(av(r.name,48));var nm=el("div","nm",dn(r.name));nm.appendChild(el("small",0,ri===0?"MOST DECORATED":"No. "+pad(ri+1)));h.appendChild(nm);h.appendChild(el("div","ct",String(r.list.length)));d.appendChild(h);if(canShare()){var sb=el("button","btn g","Share card");sb.style.cssText="margin-top:12px;width:100%";sb.onclick=function(){showCard(r.name)};d.appendChild(sb)}var sh=el("div","shelf");r.list.forEach(function(ci,k){var t=CUPNODE(30);t.className="mini";t.style.animationDelay=(k*60)+"ms";sh.appendChild(t)});d.appendChild(sh);var ul=el("ul");r.list.forEach(function(ci){var li=el("li");li.appendChild(el("span",0,pad(ci+1)));li.appendChild(el("div",0,C[ci]));ul.appendChild(li)});d.appendChild(ul);w.appendChild(d)});
+    bd.forEach(function(r,ri){if(!r.list.length)return;var d=el("div","tr1"+(ri===0?" top":"")),h=el("div","h");d.style.borderColor=rgba(colorOf(r.name),.8);h.style.borderBottomColor=edgeC(colorOf(r.name));h.appendChild(av(r.name,48));var nm=el("div","nm",dn(r.name));nm.appendChild(el("small",0,ri===0?"MOST DECORATED":"No. "+pad(ri+1)));h.appendChild(nm);h.appendChild(el("div","ct",String(r.list.length)));d.appendChild(h);if(canShare()){var sb=el("button","btn g","Share card");sb.style.cssText="margin-top:12px;width:100%";sb.onclick=function(){showCard(r.name)};d.appendChild(sb)}var sh=el("div","shelf");r.list.forEach(function(ci,k){var t=CUPNODE(30);t.className="mini";t.style.animationDelay=(k*60)+"ms";sh.appendChild(t)});d.appendChild(sh);var ul=el("ul");r.list.forEach(function(ci){var li=el("li");li.appendChild(el("span",0,pad(ci+1)));li.appendChild(el("div",0,C[ci]));ul.appendChild(li)});d.appendChild(ul);w.appendChild(d)});
     var none=bd.filter(function(r){return !r.list.length}).map(function(r){return r.name});if(none.length)w.appendChild(el("p","mute","No trophies: "+none.map(dn).join(", ")));
     return w}
   var all=Object.keys(rev).length>=C.length;
   var ra=el("button","btn g",all?"Hide all":"Reveal all");ra.onclick=function(){if(all)rev={};else C.forEach(function(c,i){rev[i]=1});render()};w.appendChild(ra);
   C.forEach(function(c,ci){var ws=winners(ci),shown=rev[ci]&&ws.length;
-    var d=el("div","card");d.onclick=function(){rev[ci]=!rev[ci];render()};
+    var d=el("div","card");d.onclick=function(){rev[ci]=!rev[ci];render()};var cc=shown?colorOf(ws[0].name):NEUT;d.style.setProperty("--cc",edgeC(cc));d.style.setProperty("--ccl",lift(cc));d.style.borderColor=rgba(cc,.6);d.style.background="radial-gradient(circle at 50% 55%,"+rgba(cc,.5)+",rgba(0,0,0,0) 72%),"+mixc("#08080b",cc,.16);
     var tp=el("div","top");tp.appendChild(el("span",0,"MANDEM AWARDS 2026"));tp.appendChild(el("span",0,"No. "+pad(ci+1)));d.appendChild(tp);
     d.appendChild(el("div","ttl",c));
     var mid=el("div","mid");
@@ -253,27 +261,27 @@ function awards(){
 function wrapT(x,t,w){var ws=t.split(" "),ls=[],l="";ws.forEach(function(wd){var tt=l?l+" "+wd:wd;if(x.measureText(tt).width>w&&l){ls.push(l);l=wd}else l=tt});if(l)ls.push(l);return ls}
 function loadImg(u){return new Promise(function(res){if(!u)return res(null);var i=new Image();i.onload=function(){res(i)};i.onerror=function(){res(null)};i.src=u})}
 function drawCard(name){
-  var bd=board(),rk=0,mine=[];bd.forEach(function(r,i){if(r.name===name){rk=i;mine=r.list}});
+  var col=colorOf(name),edge=edgeC(col),lt=lift(col),dim=mixc("#08080b",col,.55),bd=board(),rk=0,mine=[];bd.forEach(function(r,i){if(r.name===name){rk=i;mine=r.list}});
   var u=(cfg.avatars&&cfg.avatars[name])||(OK[name]?"avatars/"+name+".jpg":null);
   var fl=function(f){try{return document.fonts&&document.fonts.load?document.fonts.load(f).catch(function(){}):0}catch(e){return 0}};
   return Promise.all([loadImg(u),fl("800 40px Sora"),fl("600 30px Sora")]).then(function(r){
     var im=r[0],W=1080,H=1350,F='"Sora",-apple-system,system-ui,sans-serif',c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
     function ls(v){if("letterSpacing" in x)x.letterSpacing=v+"px"}
-    x.fillStyle="#08080b";x.fillRect(0,0,W,H);
-    var g=x.createRadialGradient(W/2,320,0,W/2,320,620);g.addColorStop(0,"rgba(209,26,42,.30)");g.addColorStop(1,"rgba(209,26,42,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.fillStyle=mixc("#08080b",col,.16);x.fillRect(0,0,W,H);
+    var g=x.createRadialGradient(W/2,320,0,W/2,320,620);g.addColorStop(0,rgba(col,.55));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,W,H);
     x.strokeStyle="#2a2a33";x.lineWidth=2;x.strokeRect(40,40,W-80,H-80);
-    x.strokeStyle="#d11a2a";x.lineWidth=7;x.beginPath();x.moveTo(40,100);x.lineTo(40,40);x.lineTo(100,40);x.moveTo(W-40,H-100);x.lineTo(W-40,H-40);x.lineTo(W-100,H-40);x.stroke();
-    x.textBaseline="alphabetic";x.textAlign="left";x.font="800 24px "+F;ls(7);x.fillStyle="#3a63ff";x.fillText("MANDEM AWARDS 2026",90,112);
+    x.strokeStyle=edge;x.lineWidth=7;x.beginPath();x.moveTo(40,100);x.lineTo(40,40);x.lineTo(100,40);x.moveTo(W-40,H-100);x.lineTo(W-40,H-40);x.lineTo(W-100,H-40);x.stroke();
+    x.textBaseline="alphabetic";x.textAlign="left";x.font="800 24px "+F;ls(7);x.fillStyle=lt;x.fillText("MANDEM AWARDS 2026",90,112);
     x.textAlign="right";x.fillStyle="#8a8794";x.fillText("NO. "+pad(rk+1),W-90,112);ls(0);
     x.fillStyle="#2a2a33";x.fillRect(90,140,W-180,2);
     var cx=W/2,cy=330,rr=140;
     x.save();x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.closePath();x.clip();
-    if(im){x.drawImage(im,cx-rr,cy-rr,rr*2,rr*2)}else{x.fillStyle="#4a0a12";x.fillRect(cx-rr,cy-rr,rr*2,rr*2);x.fillStyle="#fff";x.font="800 150px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(name.charAt(0),cx,cy+6);x.textBaseline="alphabetic"}
-    x.restore();x.beginPath();x.arc(cx,cy,rr+2,0,Math.PI*2);x.strokeStyle="#d11a2a";x.lineWidth=10;x.stroke();
+    if(im){x.drawImage(im,cx-rr,cy-rr,rr*2,rr*2)}else{x.fillStyle=dim;x.fillRect(cx-rr,cy-rr,rr*2,rr*2);x.fillStyle="#fff";x.font="800 150px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(name.charAt(0),cx,cy+6);x.textBaseline="alphabetic"}
+    x.restore();x.beginPath();x.arc(cx,cy,rr+2,0,Math.PI*2);x.strokeStyle=edge;x.lineWidth=10;x.stroke();
     x.textAlign="center";x.fillStyle="#f3f1f2";var fs=104,shownName=dn(name).toUpperCase();x.font="800 "+fs+"px "+F;while(x.measureText(shownName).width>880&&fs>28){fs-=4;x.font="800 "+fs+"px "+F}
     x.fillText(shownName,cx,566);
-    x.font="800 24px "+F;ls(8);x.fillStyle=rk===0&&mine.length?"#3a63ff":"#8a8794";x.fillText(rk===0&&mine.length?"MOST DECORATED":"THE MANDEM",cx+4,616);ls(0);
-    x.font="800 130px "+F;x.fillStyle="#d11a2a";x.fillText(String(mine.length),cx,748);
+    x.font="800 24px "+F;ls(8);x.fillStyle=rk===0&&mine.length?lt:"#8a8794";x.fillText(rk===0&&mine.length?"MOST DECORATED":"THE MANDEM",cx+4,616);ls(0);
+    x.font="800 130px "+F;x.fillStyle=lt;x.fillText(String(mine.length),cx,748);
     x.font="800 22px "+F;ls(8);x.fillStyle="#8a8794";x.fillText(mine.length===1?"AWARD WON":"AWARDS WON",cx+4,794);ls(0);
     x.fillStyle="#2a2a33";x.fillRect(90,830,W-180,2);
     var fz=mine.length>14?24:mine.length>9?27:mine.length>6?30:34,lh=Math.round(fz*1.3),gp=Math.round(fz*.5);
@@ -285,7 +293,7 @@ function drawCard(name){
         var lines=wrapT(x,C[mine[k]],800),h=lines.length*lh;
         var rest=mine.length-k-1;
         if(y+h>maxY-(rest>0?0:0)){break}
-        x.fillStyle="#d11a2a";x.fillRect(96,y-Math.round(fz*.68),14,14);
+        x.fillStyle=edge;x.fillRect(96,y-Math.round(fz*.68),14,14);
         x.fillStyle="#f3f1f2";lines.forEach(function(t,li){x.fillText(t,134,y+li*lh)});
         y+=h+gp;shown++}
       if(shown<mine.length){x.fillStyle="#8a8794";x.font="700 26px "+F;x.fillText("+ "+(mine.length-shown)+" more",134,y)}
@@ -297,13 +305,13 @@ function avUrl(n){return(cfg.avatars&&cfg.avatars[n])||(OK[n]?"avatars/"+n+".jpg
 function drawCatCard(ci){
   var ws=winners(ci),t=tally(ci),show=ws.slice(0,2);
   return Promise.all([Promise.all(show.map(function(r){return loadImg(avUrl(r.name))})),fontLoad("800 40px Sora"),fontLoad("600 30px Sora")]).then(function(r){
-    var ims=r[0],W=1080,H=1350,F='"Sora",-apple-system,system-ui,sans-serif',c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d"),cx=W/2;
+    var col=colorOf(ws[0].name),edge=edgeC(col),lt=lift(col),ims=r[0],W=1080,H=1350,F='"Sora",-apple-system,system-ui,sans-serif',c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d"),cx=W/2;
     function ls(v){if("letterSpacing" in x)x.letterSpacing=v+"px"}
-    x.fillStyle="#08080b";x.fillRect(0,0,W,H);
-    var g=x.createRadialGradient(cx,740,0,cx,740,620);g.addColorStop(0,"rgba(209,26,42,.30)");g.addColorStop(1,"rgba(209,26,42,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.fillStyle=mixc("#08080b",col,.16);x.fillRect(0,0,W,H);
+    var g=x.createRadialGradient(cx,740,0,cx,740,620);g.addColorStop(0,rgba(col,.55));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,W,H);
     x.strokeStyle="#2a2a33";x.lineWidth=2;x.strokeRect(40,40,W-80,H-80);
-    x.strokeStyle="#d11a2a";x.lineWidth=7;x.beginPath();x.moveTo(40,100);x.lineTo(40,40);x.lineTo(100,40);x.moveTo(W-40,H-100);x.lineTo(W-40,H-40);x.lineTo(W-100,H-40);x.stroke();
-    x.textBaseline="alphabetic";x.textAlign="left";x.font="800 24px "+F;ls(7);x.fillStyle="#3a63ff";x.fillText("MANDEM AWARDS 2026",90,112);
+    x.strokeStyle=edge;x.lineWidth=7;x.beginPath();x.moveTo(40,100);x.lineTo(40,40);x.lineTo(100,40);x.moveTo(W-40,H-100);x.lineTo(W-40,H-40);x.lineTo(W-100,H-40);x.stroke();
+    x.textBaseline="alphabetic";x.textAlign="left";x.font="800 24px "+F;ls(7);x.fillStyle=lt;x.fillText("MANDEM AWARDS 2026",90,112);
     x.textAlign="right";x.fillStyle="#8a8794";x.fillText("NO. "+pad(ci+1)+" / "+C.length,W-90,112);ls(0);
     x.fillStyle="#2a2a33";x.fillRect(90,140,W-180,2);
     var title=C[ci].toUpperCase(),fs=70,lines;x.textAlign="center";
@@ -312,11 +320,11 @@ function drawCatCard(ci){
     var cy=740,rr=ws.length>1?135:190,pos=ws.length>1?[cx-150,cx+150]:[cx];
     show.forEach(function(w,i){var im=ims[i],px=pos[i];
       x.save();x.beginPath();x.arc(px,cy,rr,0,Math.PI*2);x.closePath();x.clip();
-      if(im){x.drawImage(im,px-rr,cy-rr,rr*2,rr*2)}else{x.fillStyle="#4a0a12";x.fillRect(px-rr,cy-rr,rr*2,rr*2);x.fillStyle="#fff";x.font="800 "+Math.round(rr*1.1)+"px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(w.name.charAt(0),px,cy+6);x.textBaseline="alphabetic"}
-      x.restore();x.beginPath();x.arc(px,cy,rr+2,0,Math.PI*2);x.strokeStyle="#d11a2a";x.lineWidth=10;x.stroke()});
+      if(im){x.drawImage(im,px-rr,cy-rr,rr*2,rr*2)}else{x.fillStyle=mixc("#08080b",colorOf(w.name),.55);x.fillRect(px-rr,cy-rr,rr*2,rr*2);x.fillStyle="#fff";x.font="800 "+Math.round(rr*1.1)+"px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(w.name.charAt(0),px,cy+6);x.textBaseline="alphabetic"}
+      x.restore();x.beginPath();x.arc(px,cy,rr+2,0,Math.PI*2);x.strokeStyle=edgeC(colorOf(w.name));x.lineWidth=10;x.stroke()});
     var nm=ws.map(function(r){return dn(r.name).toUpperCase()}).join(" & "),nf=100;x.textAlign="center";x.fillStyle="#f3f1f2";x.font="800 "+nf+"px "+F;while(x.measureText(nm).width>900&&nf>24){nf-=4;x.font="800 "+nf+"px "+F}
     x.fillText(nm,cx,1010);
-    x.font="800 24px "+F;ls(6);x.fillStyle="#3a63ff";x.fillText((ws.length>1?"TIED AT ":"")+pct(ws[0].n,t.total)+"% OF THE VOTE  ·  "+ws[0].n+(ws[0].n===1?" VOTE":" VOTES"),cx+3,1066);ls(0);
+    x.font="800 24px "+F;ls(6);x.fillStyle=lt;x.fillText((ws.length>1?"TIED AT ":"")+pct(ws[0].n,t.total)+"% OF THE VOTE  ·  "+ws[0].n+(ws[0].n===1?" VOTE":" VOTES"),cx+3,1066);ls(0);
     var ru=t.list.filter(function(r){return !ws.some(function(q){return q.name===r.name})&&r.n>0}).slice(0,2).map(function(r){return dn(r.name).toUpperCase()});
     if(ru.length){x.font="800 20px "+F;ls(6);x.fillStyle="#8a8794";x.fillText("RUNNERS UP",cx+3,1140);ls(0);var rs=ru.join("   /   "),rf=32;x.font="600 "+rf+"px "+F;while(x.measureText(rs).width>900&&rf>16){rf-=2;x.font="600 "+rf+"px "+F}x.fillStyle="#cfcad2";x.fillText(rs,cx,1186)}
     x.font="600 22px "+F;ls(3);x.fillStyle="#8a8794";x.fillText(location.host.toUpperCase(),cx,H-78);ls(0);
@@ -331,7 +339,7 @@ function showCard(name,ci){
     var file=new File([bl],"mandem-awards-"+(ci===undefined?name:"award-"+pad(ci+1))+".png",{type:"image/png"});
     function dl(){var a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()}
     var row=el("div");row.style.cssText="display:flex;gap:10px";
-    var sh=el("button","btn","Share");sh.onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:(ci===undefined?name:C[ci])+" · Mandem Awards 2026"}).catch(function(){});else dl()};
+    var sh=el("button","btn","Share");sh.onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:(ci===undefined?name:C[ci])+" · Mandem Awards 2026",text:"Mandem Awards 2026 · "+location.origin}).catch(function(){});else dl()};
     var sv=el("button","btn g","Save image");sv.onclick=dl;
     var cl=el("button","btn g","Close");cl.onclick=close;
     row.appendChild(sh);row.appendChild(sv);row.appendChild(cl);ov.appendChild(row);
