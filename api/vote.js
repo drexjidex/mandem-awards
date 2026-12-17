@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   const picks = {};
   for (const k of Object.keys(b.picks)) {
     const i = Number(k), p = b.picks[k];
-    if (Number.isInteger(i) && i >= 0 && i < N && P.includes(p) && p !== b.who) picks[i] = p;
+    if (Number.isInteger(i) && i >= 0 && i < N && ((P.includes(p) && p !== b.who) || p === "skip")) picks[i] = p;
   }
   try {
     const owner = await cmd(["HGET", "claims", b.who]);
