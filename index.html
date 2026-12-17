@@ -145,7 +145,7 @@ header{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
 var P=["Uche","Vine","Ene","Ini","Demilade","Tishe","Donbright","Bola","Lolade","Thierry","Collins"];
 var C=["Most likely to end up in jail","Most likely to become a millionaire","Most likely to start drama in the GC","Best dressed","Funniest in the GC","Most likely to leave you on ’read’","Most likely to have a secret relationship","First to get married","The group’s therapist","Easily ragebaited","Best ragebaiter","Most likely to cut off the GC","Worst dressed","Least funniest","Most knowledgeable","Life of the party","Best hater","Most athletic","Group Ashawo","Most likely to turn gay","Most likely to get back with their ex","Most likely to get scammed","Most performative","Funniest online","Snapchat sticker connoisseur","Group bully","Biggest loverboy","Best in killing vibes","Most likely to lie the GC out of trouble","Most likely to bring updates","Group gambler","Best FIFA player","Worst FIFA player","Group alcoholic","Best music taste","Best GC glow-up","Group nerd"];
 var COL=["#d11a2a","#3a63ff","#8a0f1c","#1d3fb8","#ff5c6a","#7f9dff","#5a0b14","#0f2a7a","#e8e4e6","#9a96a3","#ff9aa3"];
-var claimed=[],photoStep=false,TOK=null,cfg={avatars:{},hold:false},votes=[],me=null,picks={},idx=0,tab="vote",sub="cards",db=null,uid=null,edit=false,assets=null,note="",timer=null,rev={},exp={},anim=true,animEnd=0,pend=null;
+var claimed=[],catSel=0,photoStep=false,TOK=null,cfg={avatars:{},hold:false},votes=[],me=null,picks={},idx=0,tab="vote",sub="cards",db=null,uid=null,edit=false,assets=null,note="",timer=null,rev={},exp={},anim=true,animEnd=0,pend=null;
 var app=document.getElementById("app");
 function trophySvg(s){return '<svg viewBox="0 0 64 64" width="'+s+'" height="'+s+'" fill="none" stroke="#f3f1f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15V8z"/><path d="M20 12h-8c0 9 4 14 10 15"/><path d="M44 12h8c0 9-4 14-10 15"/><path d="M32 37v9"/><path d="M26 46h12v8H26z"/><path d="M22 54h20"/><path d="M32 14l2 4.2 4.6.6-3.3 3.2.8 4.5-4.1-2.2-4.1 2.2.8-4.5-3.3-3.2 4.6-.6z" fill="#d11a2a" stroke="#d11a2a"/></svg>'}
 
@@ -300,12 +300,28 @@ function pies(){
     box.appendChild(d)});
   w.appendChild(box);return w}
 
+function conf(b,fn){b.onclick=function(){if(!b.dataset.s){b.dataset.s=1;b.dataset.t=b.textContent;b.textContent="Tap again";setTimeout(function(){if(b.dataset.s){delete b.dataset.s;b.textContent=b.dataset.t}},3000);return}fn()}}
 function setup(){
-  var w=el("div");w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Add a photo for each person. Pick a picture and it shows for everyone."));
-  P.forEach(function(p){var r=el("div","up");r.appendChild(av(p,40));r.appendChild(el("label",0,p));var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){upload(p,f.files[0])};r.appendChild(f);w.appendChild(r)});
-  if(claimed.length){w.appendChild(el("p","mute","Locked names. Tap Unlock to free a name if someone picked the wrong one."));claimed.forEach(function(p){var r=el("div","up");r.appendChild(av(p,32));r.appendChild(el("label",0,p));var u=el("button","btn g","Unlock");u.onclick=function(){admin("unclaim",p)};r.appendChild(u);w.appendChild(r)})}
-  var h=el("button","btn g",cfg.hold?"Release results":"Hold results for everyone");h.style.marginTop="14px";h.onclick=function(){admin("hold",!cfg.hold)};w.appendChild(h);
-  var rs=el("button","btn g","Reset all votes");rs.style.cssText="margin:10px 0 0 10px";rs.onclick=function(){if(!rs.dataset.s){rs.dataset.s=1;rs.textContent="Tap again to confirm";return}admin("reset").then(function(){me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}note="All votes cleared.";render()})};w.appendChild(rs);
+  var w=el("div"),sm="padding:8px 12px;font-size:12px";w.appendChild(el("h2",0,"Setup"));w.appendChild(el("p","mute","Manage each person. Buttons that delete ask you to tap twice."));
+  P.forEach(function(p){
+    var box=el("div","tr1"),h=el("div","h");h.appendChild(av(p,44));
+    var mv=votes.filter(function(v){return v.who===p})[0],n=mv?Object.keys(mv.picks||{}).length:0,lk=claimed.indexOf(p)>=0;
+    var nm=el("div","nm",p);nm.appendChild(el("small",0,(lk?"LOCKED":"OPEN")+" · "+n+"/"+C.length+" VOTES"));h.appendChild(nm);box.appendChild(h);
+    var row=el("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px";
+    var f=document.createElement("input");f.type="file";f.accept="image/*";f.style.display="none";f.onchange=function(){upload(p,f.files[0])};
+    var up=el("button","btn g","Upload photo");up.style.cssText=sm;up.onclick=function(){f.click()};row.appendChild(up);row.appendChild(f);
+    function add(t,fn,show){if(!show)return;var b=el("button","btn g",t);b.style.cssText=sm;conf(b,fn);row.appendChild(b)}
+    add("Remove photo",function(){admin("removephoto",p)},!!(cfg.avatars&&cfg.avatars[p]));
+    add("Clear votes",function(){admin("clearvotes",p)},n>0);
+    add("Unlock name",function(){admin("unclaim",p)},lk);
+    box.appendChild(row);box.style.marginTop="10px";w.appendChild(box)});
+  w.appendChild(sec("Reset one category"));
+  var sel=document.createElement("select");sel.style.cssText="width:100%;padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit";
+  C.forEach(function(c,i){var o=document.createElement("option");o.value=i;o.textContent=pad(i+1)+" · "+c;sel.appendChild(o)});sel.value=catSel;sel.onchange=function(){catSel=Number(sel.value)};w.appendChild(sel);
+  var rc=el("button","btn g","Clear votes for this category");rc.style.marginTop="10px";conf(rc,function(){admin("clearcat",catSel)});w.appendChild(rc);
+  w.appendChild(sec("Everyone"));
+  var h2=el("button","btn g",cfg.hold?"Release results":"Hold results for everyone");h2.onclick=function(){admin("hold",!cfg.hold)};w.appendChild(h2);
+  var rs=el("button","btn g","Reset all votes");rs.style.cssText="margin:10px 0 0 10px";conf(rs,function(){admin("reset").then(function(){me=null;picks={};idx=0;try{localStorage.removeItem("mandem-me")}catch(e){}note="All votes cleared.";render()})});w.appendChild(rs);
   return w}
 function selfUpload(file){if(!file)return;var img=new Image();img.onload=function(){var c=document.createElement("canvas"),z=256;c.width=c.height=z;var x=c.getContext("2d"),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,z,z);note="Uploading...";render();fetch("/api/avatar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({who:me,token:TOK,data:c.toDataURL("image/jpeg",.85)})}).then(function(r){if(r.ok){note="";photoStep=false;return load().then(render)}note=r.status===403?"That name is not yours.":"Photo did not save. Try again.";render()}).catch(function(){note="Could not upload. Try again.";render()})};img.onerror=function(){note="That photo format is not supported. Try a JPG or PNG.";render()};img.src=URL.createObjectURL(file)}
 function upload(p,file){if(!file)return;var img=new Image();img.onload=function(){var c=document.createElement("canvas"),s=256;c.width=c.height=s;var x=c.getContext("2d"),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);admin("avatar",{name:p,data:c.toDataURL("image/jpeg",.85)})};img.onerror=function(){note="That photo format is not supported. Try a JPG or PNG.";render()};img.src=URL.createObjectURL(file)}
