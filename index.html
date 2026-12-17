@@ -204,9 +204,9 @@ function awards(){
   var hero=el("div","hero");hero.appendChild(el("div","brand","Most decorated"));
   if(top.list.length){var pd=el("div","pod");[1,0,2].forEach(function(k){var r=bd[k];if(!r||!r.list.length)return;var c=el("div","pcol"+(k===0?" first":""));if(k===0)c.appendChild(CUPNODE(44));c.appendChild(av(r.name,k===0?64:48));c.appendChild(el("div","pn",r.name));c.appendChild(el("div","mute",r.list.length+(r.list.length===1?" award":" awards")));var bl=el("div","blk",String(k+1));bl.style.height=(k===0?96:k===1?72:56)+"px";c.appendChild(bl);pd.appendChild(c)});hero.appendChild(pd)}else hero.appendChild(el("p","mute","Awards appear once votes come in."));
   w.appendChild(hero);
-  var seg=el("div","seg");[["cards","Award cards"],["case","Trophy case"]].forEach(function(s){var b=el("button",sub===s[0]?"on":"",s[1]);b.onclick=function(){sub=s[0];anim=true;render()};seg.appendChild(b)});w.appendChild(seg);
+  var seg=el("div","seg");[["cards","Award cards"],["case","Trophy case"]].forEach(function(s){var b=el("button",sub===s[0]?"on":"",s[1]);b.onclick=function(){sub=s[0];anim=true;render()};seg.appendChild(b)});w.appendChild(seg);if(me){var mc=el("button","btn","Share my card");mc.style.cssText="width:100%;margin-bottom:6px";mc.onclick=function(){showCard(me)};w.appendChild(mc)}
   if(sub==="case"){
-    bd.forEach(function(r,ri){if(!r.list.length)return;var d=el("div","tr1"+(ri===0?" top":"")),h=el("div","h");h.appendChild(av(r.name,48));var nm=el("div","nm",r.name);nm.appendChild(el("small",0,ri===0?"MOST DECORATED":"No. "+pad(ri+1)));h.appendChild(nm);h.appendChild(el("div","ct",String(r.list.length)));d.appendChild(h);var sh=el("div","shelf");r.list.forEach(function(ci,k){var t=CUPNODE(30);t.className="mini";t.style.animationDelay=(k*60)+"ms";sh.appendChild(t)});d.appendChild(sh);var ul=el("ul");r.list.forEach(function(ci){var li=el("li");li.appendChild(el("span",0,pad(ci+1)));li.appendChild(el("div",0,C[ci]));ul.appendChild(li)});d.appendChild(ul);w.appendChild(d)});
+    bd.forEach(function(r,ri){if(!r.list.length)return;var d=el("div","tr1"+(ri===0?" top":"")),h=el("div","h");h.appendChild(av(r.name,48));var nm=el("div","nm",r.name);nm.appendChild(el("small",0,ri===0?"MOST DECORATED":"No. "+pad(ri+1)));h.appendChild(nm);h.appendChild(el("div","ct",String(r.list.length)));d.appendChild(h);var sb=el("button","btn g","Share card");sb.style.cssText="margin-top:12px;width:100%";sb.onclick=function(){showCard(r.name)};d.appendChild(sb);var sh=el("div","shelf");r.list.forEach(function(ci,k){var t=CUPNODE(30);t.className="mini";t.style.animationDelay=(k*60)+"ms";sh.appendChild(t)});d.appendChild(sh);var ul=el("ul");r.list.forEach(function(ci){var li=el("li");li.appendChild(el("span",0,pad(ci+1)));li.appendChild(el("div",0,C[ci]));ul.appendChild(li)});d.appendChild(ul);w.appendChild(d)});
     var none=bd.filter(function(r){return !r.list.length}).map(function(r){return r.name});if(none.length)w.appendChild(el("p","mute","No trophies: "+none.join(", ")));
     return w}
   var all=Object.keys(rev).length>=C.length;
@@ -222,6 +222,65 @@ function awards(){
     var bt=el("div","bot");if(shown){var t2=tally(ci);bt.appendChild(el("span",0,"RUNNERS UP"));bt.appendChild(el("span",0,t2.list.filter(function(r){return ws.indexOf(r)<0&&r.n>0}).slice(0,2).map(function(r){return r.name.toUpperCase()}).join("  /  ")||"NONE"))}else{bt.appendChild(el("span",0,"CATEGORY"));bt.appendChild(el("span",0,pad(ci+1)+" / "+C.length))}
     d.appendChild(bt);w.appendChild(d)});
   return w}
+
+function wrapT(x,t,w){var ws=t.split(" "),ls=[],l="";ws.forEach(function(wd){var tt=l?l+" "+wd:wd;if(x.measureText(tt).width>w&&l){ls.push(l);l=wd}else l=tt});if(l)ls.push(l);return ls}
+function loadImg(u){return new Promise(function(res){if(!u)return res(null);var i=new Image();i.onload=function(){res(i)};i.onerror=function(){res(null)};i.src=u})}
+function drawCard(name){
+  var bd=board(),rk=0,mine=[];bd.forEach(function(r,i){if(r.name===name){rk=i;mine=r.list}});
+  var u=(cfg.avatars&&cfg.avatars[name])||(OK[name]?"avatars/"+name+".jpg":null);
+  var fl=function(f){try{return document.fonts&&document.fonts.load?document.fonts.load(f).catch(function(){}):0}catch(e){return 0}};
+  return Promise.all([loadImg(u),fl("800 40px Sora"),fl("600 30px Sora")]).then(function(r){
+    var im=r[0],W=1080,H=1350,F='"Sora",-apple-system,system-ui,sans-serif',c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+    function ls(v){if("letterSpacing" in x)x.letterSpacing=v+"px"}
+    x.fillStyle="#08080b";x.fillRect(0,0,W,H);
+    var g=x.createRadialGradient(W/2,320,0,W/2,320,620);g.addColorStop(0,"rgba(209,26,42,.30)");g.addColorStop(1,"rgba(209,26,42,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.strokeStyle="#2a2a33";x.lineWidth=2;x.strokeRect(40,40,W-80,H-80);
+    x.strokeStyle="#d11a2a";x.lineWidth=7;x.beginPath();x.moveTo(40,100);x.lineTo(40,40);x.lineTo(100,40);x.moveTo(W-40,H-100);x.lineTo(W-40,H-40);x.lineTo(W-100,H-40);x.stroke();
+    x.textBaseline="alphabetic";x.textAlign="left";x.font="800 24px "+F;ls(7);x.fillStyle="#3a63ff";x.fillText("MANDEM AWARDS 2026",90,112);
+    x.textAlign="right";x.fillStyle="#8a8794";x.fillText("NO. "+pad(rk+1),W-90,112);ls(0);
+    x.fillStyle="#2a2a33";x.fillRect(90,140,W-180,2);
+    var cx=W/2,cy=330,rr=140;
+    x.save();x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.closePath();x.clip();
+    if(im){x.drawImage(im,cx-rr,cy-rr,rr*2,rr*2)}else{x.fillStyle="#4a0a12";x.fillRect(cx-rr,cy-rr,rr*2,rr*2);x.fillStyle="#fff";x.font="800 150px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(name.charAt(0),cx,cy+6);x.textBaseline="alphabetic"}
+    x.restore();x.beginPath();x.arc(cx,cy,rr+2,0,Math.PI*2);x.strokeStyle="#d11a2a";x.lineWidth=10;x.stroke();
+    x.textAlign="center";x.fillStyle="#f3f1f2";var fs=104;x.font="800 "+fs+"px "+F;while(x.measureText(name.toUpperCase()).width>880&&fs>40){fs-=4;x.font="800 "+fs+"px "+F}
+    x.fillText(name.toUpperCase(),cx,566);
+    x.font="800 24px "+F;ls(8);x.fillStyle=rk===0&&mine.length?"#3a63ff":"#8a8794";x.fillText(rk===0&&mine.length?"MOST DECORATED":"THE MANDEM",cx+4,616);ls(0);
+    x.font="800 130px "+F;x.fillStyle="#d11a2a";x.fillText(String(mine.length),cx,748);
+    x.font="800 22px "+F;ls(8);x.fillStyle="#8a8794";x.fillText(mine.length===1?"AWARD WON":"AWARDS WON",cx+4,794);ls(0);
+    x.fillStyle="#2a2a33";x.fillRect(90,830,W-180,2);
+    var fz=mine.length>14?24:mine.length>9?27:mine.length>6?30:34,lh=Math.round(fz*1.3),gp=Math.round(fz*.5);
+    x.textAlign="left";x.font="600 "+fz+"px "+F;
+    var y=890,maxY=1222,shown=0;
+    if(!mine.length){x.fillStyle="#8a8794";x.textAlign="center";x.fillText("No trophies yet",cx,y+20)}
+    else{
+      for(var k=0;k<mine.length;k++){
+        var lines=wrapT(x,C[mine[k]],800),h=lines.length*lh;
+        var rest=mine.length-k-1;
+        if(y+h>maxY-(rest>0?0:0)){break}
+        x.fillStyle="#d11a2a";x.fillRect(96,y-Math.round(fz*.68),14,14);
+        x.fillStyle="#f3f1f2";lines.forEach(function(t,li){x.fillText(t,134,y+li*lh)});
+        y+=h+gp;shown++}
+      if(shown<mine.length){x.fillStyle="#8a8794";x.font="700 26px "+F;x.fillText("+ "+(mine.length-shown)+" more",134,y)}
+    }
+    x.textAlign="center";x.font="600 22px "+F;ls(3);x.fillStyle="#8a8794";x.fillText(location.host.toUpperCase(),cx,H-78);ls(0);
+    return c})}
+function showCard(name){
+  var ov=el("div");ov.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px";
+  ov.appendChild(el("p","mute","Making the card..."));document.body.appendChild(ov);var url=null;
+  function close(){if(url)URL.revokeObjectURL(url);ov.remove()}
+  drawCard(name).then(function(cv){cv.toBlob(function(bl){
+    ov.textContent="";url=URL.createObjectURL(bl);
+    var im=document.createElement("img");im.src=url;im.style.cssText="max-width:100%;max-height:66vh;border:1px solid var(--line);border-radius:6px";ov.appendChild(im);
+    var file=new File([bl],"mandem-awards-"+name+".png",{type:"image/png"});
+    function dl(){var a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()}
+    var row=el("div");row.style.cssText="display:flex;gap:10px";
+    var sh=el("button","btn","Share");sh.onclick=function(){if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name+" · Mandem Awards 2026"}).catch(function(){});else dl()};
+    var sv=el("button","btn g","Save image");sv.onclick=dl;
+    var cl=el("button","btn g","Close");cl.onclick=close;
+    row.appendChild(sh);row.appendChild(sv);row.appendChild(cl);ov.appendChild(row);
+    ov.appendChild(el("p","mute","Or press and hold the image to save it."));
+  },"image/png")}).catch(function(){ov.textContent="";ov.appendChild(el("p","mute","Could not make the card. Try again."));var cl=el("button","btn g","Close");cl.onclick=close;ov.appendChild(cl)})}
 function CUPNODE(s){var d=el("div");d.innerHTML=trophySvg(s||72);return d}
 
 function pieSvg(t){
