@@ -82,9 +82,9 @@ h2{font-size:24px;line-height:1.1;margin:18px 0 6px;font-weight:800;letter-spaci
 .tr1 li{list-style:none;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:10px}
 .tr1 li span{color:var(--mute);width:24px}
 .tr1 ul{margin:0;padding:0}
-.pies{height:calc(100dvh - 200px - env(safe-area-inset-bottom,0px));overflow-y:auto;scroll-snap-type:y mandatory;margin-top:10px;scrollbar-width:none}
-.pies::-webkit-scrollbar{display:none}
-.pie{height:100%;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:6px}
+.pies{margin-top:10px}
+.pie{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 8px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.pie:last-child{border-bottom:0}
 .pie svg{width:min(70vw,280px);height:auto}
 .leg{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;font-size:12px}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
@@ -362,7 +362,7 @@ function pieSvg(t){
 
 function pies(){
   var w=el("div");var top=el("div");top.style.cssText="display:flex;justify-content:space-between;align-items:center";top.appendChild(el("h2",0,"Pie view"));
-  var ap=el("button","btn g",timer?"Stop autoplay":"Autoplay");ap.onclick=function(){if(timer){clearInterval(timer);timer=null}else{var box=document.getElementById("pies"),k=0;timer=setInterval(function(){k=(k+1)%C.length;box.scrollTo({top:k*box.clientHeight,behavior:"smooth"})},3500)}render()};top.appendChild(ap);w.appendChild(top);
+  var ap=el("button","btn g",timer?"Stop autoplay":"Autoplay");ap.onclick=function(){if(timer){clearInterval(timer);timer=null}else{var box=document.getElementById("pies"),k=0;timer=setInterval(function(){k=(k+1)%C.length;box.children[k].scrollIntoView({behavior:"smooth",block:"start"})},3500)}render()};top.appendChild(ap);w.appendChild(top);
   var box=el("div","pies");box.id="pies";
   C.forEach(function(c,ci){var t=tally(ci),d=el("div","pie");d.appendChild(el("div","brand","Mandem Awards 2026"));d.appendChild(el("h2",0,c));
     if(t.total){d.appendChild(pieSvg(t));var l=el("div","leg");t.list.filter(function(r){return r.n>0}).forEach(function(r){var x=el("span");var i=el("i");i.style.background=colorOf(r.name);x.appendChild(i);x.appendChild(document.createTextNode(r.name+" "+pct(r.n,t.total)+"%"));l.appendChild(x)});d.appendChild(l)}else d.appendChild(el("p","mute","No votes yet"));
